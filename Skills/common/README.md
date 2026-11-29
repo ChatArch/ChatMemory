@@ -11,6 +11,8 @@
 - `hermes-ssh-target-configuration/` — Hermes SSH target registry、bindings、known_hosts 与安全配置。
 - `hermes-terminal-env-profile/` — Hermes terminal tool 子进程环境 profile 配置与隔离。
 - `hermes-environment-notes/` — Hermes 会话内运行 workspace 工具的环境注意事项。
+- [`hermes-external-agent-cli-orchestration/`](hermes-external-agent-cli-orchestration/SKILL.md) — Hermes 调用 Codex、Cursor、Claude Code、OpenCode、Gemini 等外部 CLI 的进程监督、持久会话恢复与独立验收总入口。
+- [`cursor-agent-worker-orchestration/`](cursor-agent-worker-orchestration/SKILL.md) — Cursor Agent 的 create-chat / resume、运行登记与监督细节。
 - `hermes-lark-cli-binding/` — Lark CLI 与 Hermes Feishu/Lark app 绑定。
 
 ### Feishu / Lark collaboration
