@@ -1,7 +1,7 @@
 ---
 name: hermes-external-agent-cli-orchestration
-description: Use when Hermes needs to call Codex, Cursor Agent, Claude Code, OpenCode, or another local coding-agent CLI; choose terminal/process vs delegate_task/plugin/ACP.
-version: 0.1.8
+description: Use when Hermes needs to call Codex, Cursor Agent, Claude Code, OpenCode, Gemini CLI, or another local coding-agent CLI; choose terminal/process vs delegate_task/plugin/ACP.
+version: 0.1.9
 tags:
   - Hermes
   - coding-agent
@@ -13,17 +13,20 @@ related_skills:
   - hermes-platform-development
   - server-chatarch-bot-setup
   - cursor-agent-worker-orchestration
+  - gemini-cli-worker-orchestration
 ---
 
 # Hermes External Agent CLI Orchestration
 
-Use this skill when a Hermes session needs to invoke or design integration with an external coding-agent CLI such as Codex, Cursor Agent, Claude Code, OpenCode, or a similar local agent executable.
+Use this skill when a Hermes session needs to invoke or design integration with an external coding-agent CLI such as Codex, Cursor Agent, Claude Code, OpenCode, Gemini CLI, or a similar local agent executable.
 
 This skill is about **Hermes orchestrating another agent process**. For normal Hermes subagents, use `delegate_task`; for server bot deployment, also load `server-chatarch-bot-setup`.
 
 Hermes should act as a scheduler/reviewer for this workflow: break the work into lanes, choose the right worker backend, provide self-contained prompts, supervise progress, handle resume/timeout, and independently verify outputs. Do not let a worker's self-report replace Hermes-side acceptance checks.
 
 If the worker backend is Cursor Agent, load `cursor-agent-worker-orchestration` for the exact `agent create-chat` / `agent --resume <chat_id>` pattern. This skill stays backend-general: Cursor, Codex, Claude Code, OpenCode, custom agents, and future ACP/MCP/plugin backends are all worker options.
+
+For Gemini CLI, load [gemini-cli-worker-orchestration](../../agents/gemini-cli-worker-orchestration/SKILL.md) for headless JSON/JSONL, explicit session IDs, auth/credits boundaries, scoped tools and version-specific configuration traps. Use `gemini -p` for bounded work and `--resume <session-id>` in the same cwd for continuation. Gemini CLI, Gemini Desktop and Antigravity CLI (`agy`) are distinct products; do not exchange their commands or infer CLI entitlements from an app subscription.
 
 Shared/public skills must stay host-neutral. Do not write concrete server aliases, usernames, home directories, chat ids, private proxy helper paths, or organization-internal machine names into this skill. Use placeholders such as `<workspace>`, `<node-bin-dir>`, `<proxy-helper>`, `<worker-host>`, and `<agent-command>`. Keep machine-specific command paths in the active workspace-local skill, task project notes, or run JSON that is not promoted as shared memory.
 
@@ -56,6 +59,7 @@ Yes, many coding-agent CLIs can continue from earlier context, but there are two
    - Codex supports `codex resume`; current help also exposes `codex exec resume` for resuming a previous exec session by id or latest session. Practice on 2026-08-25 verified that `codex exec resume` uses config overrides such as `-c 'sandbox_mode="read-only"'`; do not put the normal initial-run `-s read-only` flag after the session id.
    - Claude Code supports `--continue`, `--resume`, `--session-id`, and `--fork-session`; session persistence can be disabled with `--no-session-persistence`.
    - OpenCode supports `opencode run --session <session-id> <prompt>` for explicit persisted-session continuation, plus `--continue` / `-c`, `--session` / `-s`, `--fork`, `opencode session`, `opencode export`, and `opencode import`.
+   - Gemini CLI supports `--resume <session-id>`; versions with `--session-id` can preassign a new task's ID. Persist the project/cwd and configuration root as well as the ID, and distinguish a pre-auth error carrying an ID from an actually saved conversation. See its worker skill for the verified option and output contract.
 
 When using a persisted CLI session, store the external session id/name in the active Project `progress.md` or task notes. On the next turn, resume by id when possible instead of relying on “latest session”, because multiple agents or repos may have run since then.
 
