@@ -100,9 +100,11 @@ Supported operators: `eq`, `neq`, `in`, `contains`, `prefix`, `exists`.
   - Authenticated via `0600` `~/.chatarch/tokens/ChatEvent/hermes-wake.secret` (`HMAC-SHA256` + `±300s` timestamp + nonce replay cache).
   - Explicit CLI config: `{"platform": "feishu", "chat_id": "oc_...", "thread_id": "omt_..."}`
 - **`codex`**:
-  - `target_config`: `{"cwd": "<workspace>", "sandbox": "workspace-write", "model": "...", "thread_id": "<optional-resume-id>"}`
+  - `mode: "app_server"` (recommended for persistent ChatGPT / Codex Desktop threads): `{"mode": "app_server", "cwd": "<workspace>", "title": "<title>", "model": "<model-id>", "effort": "low|medium|high|...", "sandbox": "read-only|workspace-write", "approval_policy": "never", "thread_id": "<optional-resume-id>"}` → returns `thread_id`, `url: codex://threads/<id>`, `reply`.
+  - `mode: "exec"` (default): `{"cwd": "<workspace>", "sandbox": "workspace-write", "model": "...", "thread_id": "<optional-resume-id>"}`
 - **`antigravity`**:
-  - `target_config`: `{"cwd": "<workspace>", "conversation_id": "<optional-id>", "timeout_seconds": 120}`
+  - `mode: "desktop_sidecar"` (Antigravity Desktop sidebar via official Sidecar `agentapi`, HMAC-SHA256 authenticated with `~/.chatarch/tokens/ChatEvent/antigravity-wake.secret`): `{"mode": "desktop_sidecar", "wake_url": "http://127.0.0.1:18792/v1/chatevent/wake", "secret_ref": "antigravity-wake", "conversation_id": "<optional-send-id>", "model": "<optional>"}`
+  - `mode: "cli"` (default, zero Sidecar dependency): `{"mode": "cli", "cwd": "<workspace>", "model": "<model-id>", "effort": "<optional>", "sandbox": true, "conversation_id": "<optional-resume-id>", "timeout_seconds": 120}`
 - **`claude`** (Claude Code headless turn):
   - `target_config`: `{"cwd": "<workspace>", "permission_mode": "acceptEdits", "resume_id": "<optional-session-id>", "session_id": "<optional-new-uuid>", "model": "..."}`
 - **`gemini`** (Gemini CLI headless turn):

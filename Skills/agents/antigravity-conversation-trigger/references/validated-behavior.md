@@ -10,8 +10,10 @@
      - 外部客户端（清空全部 `ANTIGRAVITY_*` 环境变量）签名调用 `new` 与 `send` 均返回 `HTTP 200` 并正确触发 `agentapi new-conversation` 与 `agentapi send-message`；
      - 原生 `ChatEvent` 0.3.1 `TriggerEngine` 通过 `target.kind = "webhook"` + `secret_ref = "antigravity-wake"` 成功向本 Sidecar 投递签名事件并收到 `HTTP 200` 持久回执。
    - **待用户手动开启后的实机验收**：按照官方安全边界，脚本不修改 `~/.gemini/config/config.json`；需用户在 Antigravity Automations / Sidecars 面板手动启用 `chatevent-wake` 并选择 `projectId` 后，再用真实 `agentapi` 做实机桌面左侧栏闭环验收。
-2. **跨工具外部 CLI 触发（Codex → Antigravity、ChatEvent → Antigravity）**：
-   - 真实 Codex 会话与隔离 `ChatEvent` 引擎均在不依赖任何 `ANTIGRAVITY_*` 环境变量的条件下，通过 `trigger_agy_task.py` / `agy --print` 成功新建并两轮续聊 Antigravity CLI 会话，经 `agy conversations list` 与 `read --messages-only` 独立回读核验通过。
+2. **跨工具外部 CLI 触发（Codex → Antigravity、Hermes → `ChatEvent` → Codex & Antigravity）**：
+   - 真实 Codex 会话、隔离 `ChatEvent` 引擎以及真实 Hermes 会话（在剥离全部 `ANTIGRAVITY_*` 环境变量后通过 `chatevent trigger wake`）均成功新建并回读持久化对话：
+     - Hermes → `chatevent trigger wake --target-kind codex`（`mode: "app_server"`）成功创建持久化 Codex / ChatGPT 桌面线程并返回 `codex://threads/<id>` 与回复；
+     - Hermes → `chatevent trigger wake --target-kind antigravity`（`mode: "cli"`）成功创建持久化 Antigravity CLI 对话并经 `agy conversations list` 独立回读核验通过。
 3. **外部 CLI 已知边界**：
    - 实测 `agy --remote-agent --print` 返回 `error: --remote-agent does not support --print yet`。
    - `agy` CLI 会话存储于 `~/.gemini/antigravity-cli`，不自动显示在 Antigravity Desktop App 左侧栏；需要外部工具直接写入桌面左侧栏时应走上述官方 Sidecar (`agentapi`) 路径。
