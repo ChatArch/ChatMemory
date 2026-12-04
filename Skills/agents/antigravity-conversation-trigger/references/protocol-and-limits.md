@@ -1,46 +1,39 @@
 # 协议与边界
 
-以下调用面核对于 Antigravity CLI (`agy`) 1.5.23、Antigravity App 2.37.0、`ChatEvent` 触发引擎以及内置 `conversations` skill 规范。版本升级后先核对 `agy --help`、`agy models` 与当前文档，不猜字段。
+以下调用面核对于 Antigravity CLI (`agy`) 1.5.23、Antigravity App 2.37.0、`ChatEvent` 0.3.1 触发引擎以及内置 `conversations` skill 规范。版本升级后先核对 `agy --help`、`agy conversations --help`、`agy models` 与当前文档，不猜字段。
 
 ## 1. 外部可复现路径（常规默认：`agy` CLI / ACP / `ChatEvent`）
 
 任何外部进程（Codex、`ChatEvent` 守护进程、cron、普通终端）均可通过本机 `agy` 登录态直接触发，**不依赖**任何 `ANTIGRAVITY_*` 桌面宿主环境变量。
 
-### 1.1 `agy --print` 与 `--conversation <id>`
+### 1.1 `agy` CLI 生命周期命令
 
-- **新建一轮**：
-  ```bash
-  agy --print "<prompt>" --output-format json --print-timeout 120s
-  ```
-- **按明确 ID 续聊**（自动化禁止盲用 `--continue`）：
-  ```bash
-  agy --conversation <conversation-id> --print "<follow-up>" \
-    --output-format json --print-timeout 120s
-  ```
-- **常用参数**：
-  - `--model <id>`：必须来自 `agy models` 的真实 ID（如 `gemini-4-hydrogen-low`、`gemini-4-neon-high`）
-  - `--effort <low|medium|high|xhigh|max>`：推理强度（受所选模型支持范围约束）
-  - `--mode <accept-edits|auto|plan>`：执行模式
-  - `--sandbox`：启用终端沙箱
-  - `--dangerously-skip-permissions`：自动放行工具权限（仅限用户明确授权任务）
-  - `--project <id-or-name>`：已存在的 CLI 项目 ID 或名称
-  - `--print-timeout <duration>`：单轮超时限制
-- **独立回读验证**：执行完成后用 `agy conversations list` 核对 `conversation_id` 已持久化落盘。
-- **图形界面接管**：外部触发的 CLI 会话存储于 CLI 数据目录（与本地 Desktop App 左侧栏存储分离）；若需要图形界面实时查看/接管，使用官方 `agy --remote-control` / `agy remote-control start`。
+| 能力 | 底层命令 / 存储 | 说明 |
+| --- | --- | --- |
+| 新建对话 | `agy --print "<prompt>" --output-format json --print-timeout <N>s` | 返回 `conversation_id`、`status`（大写 `"SUCCESS"`）、`response`、`num_turns`、`usage` |
+| 继续对话 | `agy --conversation <id> --print "<prompt>" --output-format json` | 自动化必须显式传 `<id>`，不盲用 `--continue` |
+| 列出对话 | `agy conversations list --limit <N> --sort <age\|size>` | 独立回读核验持久化 |
+| 读取聊天记录 | `~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl` | 逐行 JSONL（`step_index`、`source`、`type`、`content`、`created_at`）；长内容可查 `transcript_full.jsonl` |
+| 压缩空闲会话 | `agy conversations compact [--undo\|--delete-backups] --yes [id...]` | 保留备份，支持恢复；无独立 `archive` 标志位 |
+| 删除 / 清理 | `agy conversations clean [--older-than ...\|--min-size ...\|--keep-recent N] --yes [id...]` | 永久删除，默认先 `--dry-run` / plan |
+| 图形界面接管 | `agy --resume <id> --remote-control` / `agy remote-control start` | 浏览器端 Antigravity 图形界面与 CLI 会话双向同步 |
+
+常用执行参数：`--model <id>`（来自 `agy models`）、`--effort <low|medium|high|xhigh|max>`、`--mode <accept-edits|auto|plan>`、`--sandbox`、`--dangerously-skip-permissions`（仅限明确授权）、`--project <id-or-name>`、`--print-timeout <duration>`。
 
 ### 1.2 `agy acp`（长连接协议客户端）
 
 `agy acp` 提供 stdio JSON-RPC 的 Agent Client Protocol 服务，架构上对标 `codex app-server --listen stdio://`，复用 `agy` 登录态、工具与配置，适合需要持久协议连接的外部集成。
 
-### 1.3 `ChatEvent` 生态联动
+### 1.3 `ChatEvent` 统一触发中枢（生态接入）
 
-`ChatEvent`（状态归口 `~/.chatarch/chatevent/`，密钥归口 `~/.chatarch/tokens/ChatEvent/`）通过可插拔 Wake Targets 统一打通多平台触发：
+`ChatEvent`（状态归口 `~/.chatarch/chatevent/`，密钥归口 `~/.chatarch/tokens/ChatEvent/`）以可插拔 Wake Targets 打通多平台外部唤醒：
 
-| `target.kind` | 底层触发协议 | 鉴权与边界 |
+| `target.kind` | 底层触发协议 | 鉴权与保护机制 |
 | --- | --- | --- |
-| `antigravity` | `agy --print --output-format json`（支持 `conversation_id` 续接） | 复用本机 `agy` 登录，外部可复现，交付回执落盘至 `deliveries/` |
-| `codex` | 本机 Codex CLI / App Server（`codex exec` 或 `codex-app-server-task-trigger`） | 复用本机 Codex 登录，线程与桌面端共享本地存储 |
+| `antigravity` | `agy [--conversation <id>] --print <prompt> --output-format json` | 复用本机 `agy` 登录；由 Producer SHA256 审批门控 + `<untrusted_event_data>` 隔离边界保护 |
+| `codex` | 本机 Codex CLI / App Server | 复用本机 Codex 登录，线程与桌面端共享本地存储 |
 | `hermes` | `POST http://127.0.0.1:18791/v1/chatevent/wake` | 强制 `HMAC-SHA256` + `±300s` 时间窗 + Nonce 防重放 + `trigger_id` 激活状态绑定 |
+| `claude` / `gemini` | `claude -p --bare --output-format json` / `gemini --output-format json -p` | 无头 JSON CLI + 独立回执落盘 |
 | `webhook` / `command` | 签名 HTTP 回调 / 固定参数子进程 | `webhook` 支持 `HMAC-SHA256`；`command` 仅传白名单最小环境 |
 
 ## 2. 仅限 Antigravity 桌面宿主内部的路径
@@ -65,13 +58,16 @@ POST http://$ANTIGRAVITY_LS_ADDRESS/product.v1.ConversationService/<Method>
 | --- | --- | --- |
 | `CreateConversation` | 在桌面左侧栏创建顶层独立对话（可选 `projectId`、`title`、`model`、`tags`、`prompt`） | 需显式传 `$ANTIGRAVITY_PROJECT_ID`；仅支持首轮 `prompt`，未文档化对已有顶层对话追加新轮 |
 | `GetConversation` / `ListConversations` | 查询元数据、标注与 `state.runState` | 只读查询 |
-| `UpdateConversation` / `DeleteConversation` | 更新标题/归档/置顶/标签或删除 | 写操作 |
+| `UpdateConversation` | 修改 `title`、`archived`、`pinned`、`starred`、`tags`、`conversationGroupId` | 归档优先于删除 |
+| `DeleteConversation` | 永久删除对话及全部内容 | 不可逆 |
 
-## 3. 安全与幂等规则
+桌面对话历史 transcript 位于 `~/.gemini/antigravity/brain/<id>/.system_generated/logs/transcript.jsonl`。
 
-- 外部触发脚本 `trigger_agy_task.py` 会主动剥离所有 `ANTIGRAVITY_*` / `CODEX_*` 桌面环境变量，确保在任何环境测试都能真实复现外部调用。
-- 写命令默认仅打印计划，`--execute` 才实际执行，且拒绝复用已有 `result.json` 目录；请求发出后异常中断则记录 `creationState: "unknown"`，不自动重发。
-- 任何输出、日志或共享文件严禁包含 `ANTIGRAVITY_CSRF_TOKEN`、`ANTIGRAVITY_LS_ADDRESS` 或其他凭据。
+## 3. 安全、隐私与幂等规则
+
+- 外部触发脚本 `trigger_agy_task.py` 主动剥离 `ANTIGRAVITY_*` / `CODEX_*` 桌面环境变量，并严格校验 `conversationId` 为 UUID，防止路径穿越。
+- 所有写命令默认仅打印计划，`--execute` 才实际执行；`create` 拒绝复用已有 `result.json` 目录，断线未拿到 ID 时记录 `creationState: "unknown"` 且不自动重发。
+- 共享仓库与输出严禁包含真实绝对路径（含用户名）、真实会话/项目 ID、`ANTIGRAVITY_CSRF_TOKEN` 或 `ANTIGRAVITY_LS_ADDRESS`。
 
 ## 官方参考
 

@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Plan or execute Antigravity desktop ConversationService calls safely.
 
-Uses the local Antigravity Language Server environment variables
-(ANTIGRAVITY_LS_ADDRESS and ANTIGRAVITY_CSRF_TOKEN) without ever printing or
-persisting secret values. Write subcommands (`create`, `update`) print a
-zero-network plan by default and require `--execute` to send requests.
+HOST-INTERNAL ONLY: requires ANTIGRAVITY_LS_ADDRESS and ANTIGRAVITY_CSRF_TOKEN
+injected by the running Antigravity Desktop App. For external callers (Codex,
+ChatEvent, cron, or scripts), use `trigger_agy_task.py` (`agy` CLI) instead.
+
+Covers desktop conversation lifecycle:
+  - create / get / list / read / update (title, archive, pin, star, tags, group) / delete
+
+Write subcommands (`create`, `update`, `delete`) print a zero-network plan by
+default and require `--execute`. Secret env values are never printed or saved.
 """
 
 import argparse
@@ -12,6 +17,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import time
 import urllib.error
@@ -20,7 +26,10 @@ import urllib.request
 
 MAX_PROMPT_BYTES = 1 * 1024 * 1024
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+MAX_TRANSCRIPT_BYTES = 8 * 1024 * 1024
 SERVICE_PREFIX = "/product.v1.ConversationService/"
+UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
+USER_REQ_RE = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.S)
 
 
 def dump(value):
@@ -33,6 +42,13 @@ def inside(path, root):
         return True
     except ValueError:
         return False
+
+
+def validate_uuid(value, flag_name="--conversation-id"):
+    cid = (value or "").strip()
+    if not UUID_RE.match(cid):
+        raise RuntimeError(f"{flag_name} must be a valid UUID")
+    return cid
 
 
 def env_status():
@@ -50,8 +66,8 @@ def require_connection_env():
     if not ls_addr or not csrf:
         raise RuntimeError(
             "Missing ANTIGRAVITY_LS_ADDRESS or ANTIGRAVITY_CSRF_TOKEN; "
-            "ConversationService is only available inside an Antigravity host "
-            "environment. For external processes, use `agy --print` or `agy acp`."
+            "ConversationService is only available inside an Antigravity Desktop host "
+            "environment. For external processes, use `trigger_agy_task.py` (`agy --print` / `agy acp`)."
         )
     if "://" in ls_addr or "/" in ls_addr:
         raise RuntimeError("ANTIGRAVITY_LS_ADDRESS must be host:port without scheme or path")
@@ -173,7 +189,6 @@ def handle_create(args):
         "creationState": "not-requested",
         "conversationId": None,
     }
-    # Refuse reuse to prevent accidental duplicate conversation creation.
     with result_path.open("x", encoding="utf-8") as stream:
         stream.write(dump(summary))
     os.chmod(result_path, 0o600)
@@ -261,6 +276,59 @@ def handle_list(args):
     return 0
 
 
+def handle_read(args):
+    cid = validate_uuid(args.conversation_id or os.environ.get("ANTIGRAVITY_CONVERSATION_ID"))
+    filename = "transcript_full.jsonl" if args.full else "transcript.jsonl"
+    base = Path.home() / ".gemini" / "antigravity" / "brain"
+    path = (base / cid / ".system_generated" / "logs" / filename).resolve()
+    if not inside(path, base.resolve()):
+        raise RuntimeError("Transcript path escaped expected storage root")
+    if not path.is_file():
+        raise RuntimeError(f"Desktop transcript not found for conversation {cid}")
+    if path.stat().st_size > MAX_TRANSCRIPT_BYTES:
+        raise RuntimeError("Transcript exceeds bounded read limit")
+    entries = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        item = json.loads(line)
+        source = item.get("source")
+        step_type = item.get("type")
+        if args.messages_only:
+            if step_type not in ("USER_INPUT", "PLANNER_RESPONSE"):
+                continue
+            if step_type == "PLANNER_RESPONSE" and not item.get("content"):
+                continue
+        elif not args.include_system and source == "SYSTEM":
+            continue
+        content = item.get("content")
+        if isinstance(content, str):
+            if step_type == "USER_INPUT":
+                m = USER_REQ_RE.search(content)
+                content = m.group(1).strip() if m else content.strip()
+            else:
+                content = content.strip()
+        entries.append({
+            "stepIndex": item.get("step_index"),
+            "source": source,
+            "type": step_type,
+            "status": item.get("status"),
+            "createdAt": item.get("created_at"),
+            "content": content,
+        })
+    total = len(entries)
+    if args.tail and args.tail > 0:
+        entries = entries[-args.tail:]
+    print(dump({
+        "conversationId": cid,
+        "full": bool(args.full),
+        "totalMatchedSteps": total,
+        "returnedSteps": len(entries),
+        "steps": entries,
+    }), end="")
+    return 0
+
+
 def handle_update(args):
     annotations = {}
     if args.title is not None:
@@ -294,6 +362,24 @@ def handle_update(args):
     return 0
 
 
+def handle_delete(args):
+    payload = {"conversationId": args.conversation_id}
+    plan = {
+        "action": "delete",
+        "mode": "execute" if args.execute else "plan",
+        "method": "DeleteConversation",
+        "warning": "Permanent irreversible deletion. Prefer `update --archived true` to hide while keeping history.",
+        "payload": payload,
+        "env": env_status(),
+    }
+    if not args.execute:
+        print(dump(plan), end="")
+        return 0
+    result = call_service("DeleteConversation", payload, timeout=args.timeout)
+    print(dump(result), end="")
+    return 0
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -318,7 +404,7 @@ def build_parser():
     p_get.add_argument("--timeout", type=float, default=30.0)
     p_get.set_defaults(func=handle_get)
 
-    p_list = subparsers.add_parser("list", help="List local conversations")
+    p_list = subparsers.add_parser("list", help="List local desktop conversations")
     p_list.add_argument("--project-id", help="Filter by projectId")
     p_list.add_argument("--parent-conversation-id", help="Filter by parentConversationId (use '' for top-level only)")
     p_list.add_argument("--tag", action="append", help="Repeatable required tag filter")
@@ -328,7 +414,15 @@ def build_parser():
     p_list.add_argument("--timeout", type=float, default=30.0)
     p_list.set_defaults(func=handle_list)
 
-    p_update = subparsers.add_parser("update", help="Plan or update user annotations on a conversation")
+    p_read = subparsers.add_parser("read", help="Read desktop conversation transcript (`transcript.jsonl`)")
+    p_read.add_argument("--conversation-id", help="Conversation UUID (defaults to ANTIGRAVITY_CONVERSATION_ID)")
+    p_read.add_argument("--messages-only", action="store_true", help="Only return user inputs and assistant responses")
+    p_read.add_argument("--include-system", action="store_true", help="Include SYSTEM messages")
+    p_read.add_argument("--full", action="store_true", help="Read transcript_full.jsonl")
+    p_read.add_argument("--tail", type=int, default=50, help="Return last N matching steps (0 for all, default: 50)")
+    p_read.set_defaults(func=handle_read)
+
+    p_update = subparsers.add_parser("update", help="Plan or update user annotations (title, archive, pin, star, tags, group)")
     p_update.add_argument("--conversation-id", required=True)
     p_update.add_argument("--title")
     p_update.add_argument("--archived", type=parse_bool_str)
@@ -339,6 +433,12 @@ def build_parser():
     p_update.add_argument("--timeout", type=float, default=30.0)
     p_update.add_argument("--execute", action="store_true", help="Send UpdateConversation; otherwise only print a plan")
     p_update.set_defaults(func=handle_update)
+
+    p_delete = subparsers.add_parser("delete", help="Plan or permanently delete a desktop conversation")
+    p_delete.add_argument("--conversation-id", required=True)
+    p_delete.add_argument("--timeout", type=float, default=30.0)
+    p_delete.add_argument("--execute", action="store_true", help="Send DeleteConversation; otherwise only print a plan")
+    p_delete.set_defaults(func=handle_delete)
 
     return parser
 
@@ -352,6 +452,8 @@ def main():
         parser.error("--poll-interval must be between 0.1 and 60")
     if hasattr(args, "page_size") and not 1 <= args.page_size <= 100:
         parser.error("--page-size must be between 1 and 100")
+    if hasattr(args, "tail") and args.tail < 0:
+        parser.error("--tail must be >= 0")
     try:
         return args.func(args)
     except Exception as exc:

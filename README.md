@@ -145,7 +145,7 @@ Image-backed, auditable Excel classification for Indonesia-bound cargo. Captures
 
 ### `agents/antigravity-conversation-trigger`
 
-[External Antigravity conversation creation and resume](Skills/agents/antigravity-conversation-trigger/SKILL.md) via `scripts/trigger_agy_task.py` (`agy --print` / `--conversation <id>` JSON mode) and `agy acp`, designed for external callers such as Codex, `ChatEvent`, and cron with zero desktop host env dependencies. Clearly separates host-only in-app subagents (`invoke_subagent` / `send_message`) and local desktop `ConversationService`.
+[External Antigravity conversation trigger and lifecycle management](Skills/agents/antigravity-conversation-trigger/SKILL.md) via `scripts/trigger_agy_task.py` (`create`, `resume`, `list`, `read`, `verify`, `compact`, `clean`, `models` on `agy` CLI) and `agy acp`, designed for external callers such as Codex, `ChatEvent`, and cron with zero desktop host env dependencies. Clearly separates host-only in-app subagents (`invoke_subagent` / `send_message`) and local desktop `ConversationService` (`create`, `get`, `list`, `read`, `update`/`archive`, `delete`).
 
 ### `chatarch/chatarch-org-pr-status`
 
