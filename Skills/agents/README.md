@@ -13,6 +13,7 @@ Use `common/` for stable non-ChatArch shared skills, `chatarch/` for stable Chat
 ## Skills
 
 - [`api-capability-guide/`](api-capability-guide/SKILL.md) — explain OpenAI and Claude model, endpoint, tool and application capabilities with sources, version relationships and project verification coverage.
+- [`codex-app-server-task-trigger/`](codex-app-server-task-trigger/SKILL.md) — create persistent local Codex tasks through external JSON-RPC with explicit model, reasoning, workspace and permissions, then independently verify saved results and optionally open the desktop conversation.
 - [`claude-code-worker-orchestration/`](claude-code-worker-orchestration/SKILL.md) — run an agentic, resumable subagent on an API key or subscription API credits: a Messages-API agent loop behind MCP tools inside Claude Code (the common case), or `claude -p --bare` with pre-assigned session ids elsewhere.
 - [`openai-api-worker-orchestration/`](openai-api-worker-orchestration/SKILL.md) — run GPT Agent sessions with an OpenAI API key, local functions or a hosted sandbox, durable session IDs, resume, and verified turn outcomes.
 - [`gemini-cli-worker-orchestration/`](gemini-cli-worker-orchestration/SKILL.md) — run Gemini CLI as a headless external worker with explicit session IDs, resume, structured results, scoped tools, and separate auth/billing checks.

@@ -85,6 +85,7 @@ ChatMemory/
 └── Skills/
 │   ├── agents/
 │   │   ├── README.md
+│   │   ├── codex-app-server-task-trigger/
 │   │   └── indonesia-product-classification-workbook/
 │   ├── chatarch/
 │   │   ├── chatarch-org-pr-status/
@@ -137,6 +138,10 @@ Shared agent-created or agent-learned skills formed during PRD/project/archive/r
 ### `agents/indonesia-product-classification-workbook`
 
 Image-backed, auditable Excel classification for Indonesia-bound cargo. Captures the validated business-rule priority, nine-label schema, structured image review, WPS `DISPIMG` preservation, and final artifact verification workflow.
+
+### `agents/codex-app-server-task-trigger`
+
+[External Codex task creation](Skills/agents/codex-app-server-task-trigger/SKILL.md) through App Server JSON-RPC, with configurable model, reasoning, workspace and permissions, durable thread IDs, independent history verification, and desktop deep links. Includes a bounded standard-library helper and separates task execution from desktop project membership and full desktop tool availability.
 
 ### `chatarch/chatarch-org-pr-status`
 
