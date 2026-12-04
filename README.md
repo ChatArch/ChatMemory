@@ -85,9 +85,11 @@ ChatMemory/
 └── Skills/
 │   ├── agents/
 │   │   ├── README.md
+│   │   ├── codex-app-server-task-trigger/
 │   │   └── indonesia-product-classification-workbook/
 │   ├── chatarch/
 │   │   ├── chatarch-org-pr-status/
+│   │   ├── chatevent/
 │   │   ├── chatenv-provider-workflow/
 │   │   ├── chatgh-pr-and-ci-workflow/
 │   │   ├── chatgh-repo-token-setup/
@@ -138,9 +140,17 @@ Shared agent-created or agent-learned skills formed during PRD/project/archive/r
 
 Image-backed, auditable Excel classification for Indonesia-bound cargo. Captures the validated business-rule priority, nine-label schema, structured image review, WPS `DISPIMG` preservation, and final artifact verification workflow.
 
+### `agents/codex-app-server-task-trigger`
+
+[External Codex task creation](Skills/agents/codex-app-server-task-trigger/SKILL.md) through App Server JSON-RPC, with configurable model, reasoning, workspace and permissions, durable thread IDs, independent history verification, and desktop deep links. Includes a bounded standard-library helper and separates task execution from desktop project membership and full desktop tool availability.
+
 ### `chatarch/chatarch-org-pr-status`
 
 Quick ChatGH-based organization status workflow for finding which ChatArch repositories currently have open pull requests. Includes a reusable script that scans `chatgh repo list` and expands repositories with `open_prs > 0` using `chatgh pr list`.
+
+### `chatarch/chatevent`
+
+Query, emit, and subscribe to normalized events and cross-framework triggers through ChatEvent, with bounded local/API helpers and cursor-based polling.
 
 ### `chatarch/chatgh-pr-and-ci-workflow`
 

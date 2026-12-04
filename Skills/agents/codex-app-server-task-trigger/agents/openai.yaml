@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex External Task Trigger"
+  short_description: "Create local Codex tasks through JSON-RPC"
+  default_prompt: "Use $codex-app-server-task-trigger to create an authorized task in the requested workspace with explicit model, reasoning and permissions, then verify its saved result."
