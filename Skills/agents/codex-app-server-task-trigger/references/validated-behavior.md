@@ -1,10 +1,10 @@
 # 已验证行为与证据边界
 
-2026-12-04，在用户授权后，通过独立 Python 脚本与 Codex CLI 0.171.0 的 stdio App Server 完成一次真实打招呼任务；未使用助手内部的新建对话工具。
+在一次用户授权的受控验证中，通过独立 Python 脚本与 Codex CLI 的 stdio App Server 完成一次真实打招呼任务；未使用助手内部的新建对话工具。
 
 已验证：
 
-- 实际账户 `model/list` 支持 `gpt-6.1-sol` 与 `ultra`；创建响应确认该配置生效。
+- `model/list` 返回的模型和推理强度与创建响应中的有效配置一致。
 - `danger-full-access` / `approvalPolicy=never` 与指定工作目录生效。它们是该次测试的用户选择，不是所有任务的固定默认。
 - 持久化 thread 创建、命名、执行并返回真实中文问候；对应 turn 为 `completed`。
 - 原进程结束后，独立只读进程通过 thread/turns/items 接口读回相同标题、目录、完成状态和回复。

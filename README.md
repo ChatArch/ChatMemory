@@ -89,6 +89,7 @@ ChatMemory/
 │   │   └── indonesia-product-classification-workbook/
 │   ├── chatarch/
 │   │   ├── chatarch-org-pr-status/
+│   │   ├── chatevent/
 │   │   ├── chatenv-provider-workflow/
 │   │   ├── chatgh-pr-and-ci-workflow/
 │   │   ├── chatgh-repo-token-setup/
@@ -146,6 +147,10 @@ Image-backed, auditable Excel classification for Indonesia-bound cargo. Captures
 ### `chatarch/chatarch-org-pr-status`
 
 Quick ChatGH-based organization status workflow for finding which ChatArch repositories currently have open pull requests. Includes a reusable script that scans `chatgh repo list` and expands repositories with `open_prs > 0` using `chatgh pr list`.
+
+### `chatarch/chatevent`
+
+Query, emit, and subscribe to normalized events and cross-framework triggers through ChatEvent, with bounded local/API helpers and cursor-based polling.
 
 ### `chatarch/chatgh-pr-and-ci-workflow`
 

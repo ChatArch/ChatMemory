@@ -12,7 +12,6 @@ Use `common/` for stable non-ChatArch shared skills, `chatarch/` for stable Chat
 
 ## Skills
 
-- [`../chatarch/chatevent/`](../chatarch/chatevent/SKILL.md) — universal event ledger, lossless sequence-cursor stream, and cross-framework proactive conversation trigger hub (`hermes`, `codex`, `antigravity`, `claude`, `gemini`, `webhook`, `command`) backed by `ChatEvent` (`~/.chatarch/chatevent/`).
 - [`api-capability-guide/`](api-capability-guide/SKILL.md) — explain OpenAI and Claude model, endpoint, tool and application capabilities with sources, version relationships and project verification coverage.
 - [`codex-app-server-task-trigger/`](codex-app-server-task-trigger/SKILL.md) — create persistent local Codex tasks through external JSON-RPC with explicit model, reasoning, workspace and permissions, then independently verify saved results and optionally open the desktop conversation.
 - [`claude-code-worker-orchestration/`](claude-code-worker-orchestration/SKILL.md) — run an agentic, resumable subagent on an API key or subscription API credits: a Messages-API agent loop behind MCP tools inside Claude Code (the common case), or `claude -p --bare` with pre-assigned session ids elsewhere.

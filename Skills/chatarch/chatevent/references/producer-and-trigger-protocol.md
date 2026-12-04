@@ -36,7 +36,7 @@ def save_state(data: dict) -> None:
 def fetch_current_marker() -> dict:
     # Replace with GitHub API / HTTP / local file check (timeout <= 15s, no hardcoded secrets)
     req = urllib.request.Request(
-        "https://api.github.com/repos/OmniCAS/integer-factorization-lab/commits/main",
+        "https://api.github.com/repos/<OWNER>/<REPO>/commits/<BRANCH>",
         headers={"Accept": "application/vnd.github+json", "User-Agent": "chatevent-producer"},
     )
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")

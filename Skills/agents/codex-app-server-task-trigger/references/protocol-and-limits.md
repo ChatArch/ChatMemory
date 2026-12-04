@@ -1,6 +1,6 @@
 # 协议与差异
 
-以下调用面经 Codex CLI 0.171.0 的实际导出 schema 核对。版本升级后先检查真实帮助；需要时用 `codex app-server generate-json-schema --experimental --out <project>/playground/protocol-schema` 导出当前契约，不以旧示例猜字段。
+以下调用面经已安装的 Codex CLI 实际导出 schema 核对。版本升级后先检查真实帮助；需要时用 `codex app-server generate-json-schema --experimental --out <project>/playground/protocol-schema` 导出当前契约，不以旧示例猜字段。
 
 ## 连接与参数
 
