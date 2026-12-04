@@ -120,6 +120,12 @@ def load_prompt(args):
     return text
 
 
+def _urlopen_direct(req, timeout):
+    # Bypass system/env HTTP proxies for loopback requests.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    return opener.open(req, timeout=timeout)
+
+
 def post_signed(base_url, endpoint, payload, secret_ref, timeout):
     sec_path = secret_file_path(secret_ref)
     secret = load_secret(sec_path, create=False)
@@ -132,7 +138,7 @@ def post_signed(base_url, endpoint, payload, secret_ref, timeout):
     url = base_url.rstrip("/") + endpoint
     req = urllib.request.Request(url, data=raw_body, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _urlopen_direct(req, timeout=timeout) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         body = exc.read(4096).decode("utf-8", errors="replace").strip()
@@ -152,7 +158,7 @@ def handle_health(args):
     url = args.url.rstrip("/") + "/health"
     req = urllib.request.Request(url, method="GET")
     try:
-        with urllib.request.urlopen(req, timeout=args.timeout) as resp:
+        with _urlopen_direct(req, timeout=args.timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             print(dump({"httpStatus": resp.status, **data}), end="")
             return 0 if data.get("ok") else 1
