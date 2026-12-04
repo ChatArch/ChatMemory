@@ -1,4 +1,0 @@
-interface:
-  display_name: "Antigravity External Conversation Trigger"
-  short_description: "Externally create and resume Antigravity tasks via agy CLI"
-  default_prompt: "Use $antigravity-conversation-trigger to create or resume an external Antigravity conversation via scripts/trigger_agy_task.py (agy CLI), verify persistence, or distinguish in-app desktop helpers."

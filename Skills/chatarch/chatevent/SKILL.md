@@ -57,7 +57,6 @@ python3 "$SKILL_SCRIPT" recent --api --limit 20 --source zulip
 | Emit one event or NDJSON stream | `chatevent emit --source S --kind K --summary "..."` (or `--stdin`) |
 | Stream incremental NDJSON events | `chatevent watch --source S --cursor-file ~/.chatarch/chatevent/s.cursor` |
 | Register cross-framework trigger via CLI | `chatevent trigger register <id> --target-kind hermes\|codex\|antigravity\|claude\|gemini\|webhook\|command --target-json '{...}'` |
-| Dispatch one immediate cross-framework wake | `chatevent trigger wake --target-kind codex\|antigravity\|hermes\|... --target-json '{...}' --prompt "..." --raw-prompt` |
 | Create/manage watch inside Hermes | `watch_manage(action="create\|list\|get\|test\|pause\|resume\|remove\|deliveries", ...)` |
 | User read-only watch list in Hermes chat | `/watch` (or `/watch list`, symmetric with `/cron`) |
 

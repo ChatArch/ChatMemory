@@ -143,10 +143,6 @@ Image-backed, auditable Excel classification for Indonesia-bound cargo. Captures
 
 [External Codex task creation](Skills/agents/codex-app-server-task-trigger/SKILL.md) through App Server JSON-RPC, with configurable model, reasoning, workspace and permissions, durable thread IDs, independent history verification, and desktop deep links. Includes a bounded standard-library helper and separates task execution from desktop project membership and full desktop tool availability.
 
-### `agents/antigravity-conversation-trigger`
-
-[External Antigravity conversation trigger and lifecycle management](Skills/agents/antigravity-conversation-trigger/SKILL.md) across two external paths—an official Antigravity Desktop Sidecar (`sidecar_wake_server.py` + `wake_desktop_sidecar.py` using `agentapi` and ChatEvent-compatible HMAC-SHA256 loopback auth so Hermes, Codex, and `ChatEvent` can create and continue Desktop sidebar conversations) and `scripts/trigger_agy_task.py` (`agy` CLI `create`, `resume`, `list`, `read`, `compact`, `clean`)—plus host-only desktop `ConversationService` (`archive`, annotations, `delete`).
-
 ### `chatarch/chatarch-org-pr-status`
 
 Quick ChatGH-based organization status workflow for finding which ChatArch repositories currently have open pull requests. Includes a reusable script that scans `chatgh repo list` and expands repositories with `open_prs > 0` using `chatgh pr list`.
