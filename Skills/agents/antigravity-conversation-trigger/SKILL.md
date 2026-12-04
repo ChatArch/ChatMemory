@@ -1,83 +1,84 @@
 ---
 name: antigravity-conversation-trigger
-description: 在 Google Antigravity 中按场景创建或触发对话：桌面会话内用 invoke_subagent / send_message 创建并续聊子对话，用本地 ConversationService HTTP+JSON 在桌面左侧栏创建绑定项目的独立对话，或在外部进程用 agy CLI / ACP 运行与续接无头任务。包含计划优先的标准库脚本、能力边界与验收步骤。
+description: 从外部进程或自动化系统（如 Codex、ChatEvent、cron、脚本）可复现地创建并续接 Google Antigravity 对话（基于 `agy --print` / `--conversation <id>` 或 `agy acp`），并区分 Antigravity 桌面宿主内部的子对话（`invoke_subagent` / `send_message`）与本地 `ConversationService` 侧栏接口。
 ---
 
-# Antigravity 对话创建与触发
+# Antigravity 对话外部触发与能力边界
 
-按调用位置与交互需求，在 Antigravity 中把任务路由到正确的对话创建接口，不混用“子对话”“桌面顶层对话”和“外部 CLI 运行时”。
+按调用方是否在 Antigravity 桌面宿主内部，严格区分**外部可复现路径**与**桌面宿主内部路径**。
 
-## 先选路径
+- **你在 Antigravity 外部（Codex、ChatEvent daemon、cron、任意终端脚本）**：**一律使用路径一（`scripts/trigger_agy_task.py` / `agy --print` / `agy acp`）**。不要尝试调用依赖桌面宿主环境变量的 `create_desktop_conversation.py`。
+- **你已经在 Antigravity 桌面会话内部**：
+  - 派发子任务并多轮沟通 → `invoke_subagent` + `send_message`。
+  - 需要直接在当前桌面左侧栏新建顶层独立对话 → `scripts/create_desktop_conversation.py`（`ConversationService`）。
 
-| 需求 | 优先路径 | 能否续聊 | 归属与工具能力 |
-| --- | --- | --- | --- |
-| 当前 Antigravity 对话内派发子任务并多轮沟通 | `invoke_subagent` + `send_message` | 是（按 `conversationId` 随时续发） | 带 `parentConversationId`，显示在 Subagents 面板；`self` 类型完整继承当前宿主工具 |
-| 在 Antigravity 桌面左侧栏创建独立顶层对话（绑定项目） | 本地 `ConversationService/CreateConversation`（HTTP+JSON） | 仅支持首轮 `prompt` 触发；未文档化对已有顶层对话追加新轮 | 无 `parentConversationId`，原生归属 `projectId` 与桌面侧栏，由桌面宿主直接运行 |
-| 从 Antigravity 外部进程/自动化脚本创建并续跑 | `agy --print` / `agy --conversation <id> --print` 或 `agy acp` | 是（显式保存 `conversation_id` 续接） | 走 CLI 运行时与配置，不等同于自动写入本地桌面 App 左侧栏 |
+## 路径总览
 
-## 使用边界
+| 调用方位置 | 正确入口 | 能否新建 | 能否续聊 | 外部可复现 | 存储与界面说明 |
+| --- | --- | --- | --- | --- | --- |
+| **外部进程（推荐常规模式）** | `scripts/trigger_agy_task.py`（封装 `agy --print` / `--conversation <id>`）或 `agy acp` | 是 | **是**（显式 `--conversation-id`） | **是**（零宿主环境变量依赖） | 存于 CLI 会话库，可用 `agy conversations list` 独立回读；需图形界面接管时配合 `agy --remote-control` |
+| **ChatEvent 事件中枢触发** | `ChatEvent` `target.kind = "antigravity"` | 是 | **是**（配置 `conversation_id`） | **是**（托管在 `~/.chatarch/chatevent/`） | 底层即调用 `agy --print` / `--conversation <id>`，与 Hermes（HMAC-SHA256 唤醒）、Codex 共用同一事件中枢 |
+| **Antigravity 桌面会话内部** | `invoke_subagent` + `send_message` | 是（子对话） | **是** | 否（仅宿主内） | 带 `parentConversationId`，显示在 Subagents 面板，`self` 完整继承宿主工具 |
+| **Antigravity 桌面会话内部** | `scripts/create_desktop_conversation.py`（`ConversationService`） | 是（顶层对话） | 否（仅首轮 `prompt`） | **否**（强依赖桌面宿主注入的 LS 地址与 CSRF token） | 直接归属本地桌面 App `projectId` 与左侧栏 |
 
-- 仅解释、安装或验证本 skill 时，不创建真实模型会话；`create_desktop_conversation.py` 默认只输出计划，显式加 `--execute` 才发送写请求。
-- 在活跃的 Agent 轮次内派发并回收子任务时，优先使用 `invoke_subagent` 与 `send_message`，不要用 `ConversationService` 代替子代理编排。
-- `ConversationService` 依赖桌面宿主自动注入的 `ANTIGRAVITY_LS_ADDRESS` 与 `ANTIGRAVITY_CSRF_TOKEN`；不要把这两个值打印到终端、日志、报告或共享文件中，也不要通过命令行参数传递 token。
-- 独立外部进程默认拿不到上述本地环境变量；不要通过扫描端口、读取内部数据库或伪造凭据绕过宿主边界。外部集成应使用 `agy --print`、`agy acp` 或官方 SDK。
-- 终端沙箱拦截本地回环端口（如连接拒绝、`"Port ... not allowed for HTTP"` 或 HTTP 403）时，仅针对该条请求在沙箱外重新确认执行。
-- 共享 skill 与文档不写入真实本机路径、真实 `projectId`、`conversationId`、token 或内部端口；运行态产物一律放在当前任务目录的 `playground/` 或调用者指定的外部目录。
+## 关键事实与边界
 
-## 路径一：桌面内子对话（`invoke_subagent` + `send_message`）
+1. **为什么外部不能直接写本地桌面 App 左侧栏**：
+   - Antigravity CLI（`agy --print` / `agy acp`）与本地桌面 App 使用不同的会话数据目录，且桌面端 `ConversationService` 仅向桌面 App 内部子进程注入 `ANTIGRAVITY_LS_ADDRESS` 与 `ANTIGRAVITY_CSRF_TOKEN`。
+   - **不要**让外部调用方去扫描本地端口、读取内部数据库或伪造 CSRF token；从外部调用 Antigravity 时，`agy --print` / `--conversation <id>`（以及 `agy acp`）就是官方常规模式。
+2. **默认计划模式**：`trigger_agy_task.py` 与 `create_desktop_conversation.py` 写操作默认仅输出 JSON 计划，必须显式加 `--execute` 才真实执行。仅解释、安装或校验 skill 时不创建真实模型会话。
+3. **防重复与密钥卫生**：每次 `--execute` 必须使用新的 `--output-dir`（位于任务 `playground/` 下，禁止写入 skill 目录）；脚本以独占方式落盘 `result.json` 并在请求发出后断线时保留 `creationState: "unknown"`，不自动重试。绝不打印或落盘任何 token 或宿主地址。
 
-1. 按角色调用 `invoke_subagent`（需要完整继承主对话工具时选 `TypeName: "self"`；只读调研用 `"research"`；网页交互用 `"browser"`；需要隔离代码改动时选 `Workspace: "share"` 或 `"branch"`）。
-2. 保存返回的 `conversationId`；完成后系统会自动把子对话回传给主对话，不需要轮询。
-3. 需要继续同一子对话时，用 `send_message(Recipient=<conversationId>, Message=...)` 续发；不要为同一子任务重复创建第二个子对话。
-4. 可用 `[标题](conversation://<conversation-id>)` 在回复中提供桌面端直达链接。
+## 路径一：外部可复现触发（常规默认：`scripts/trigger_agy_task.py`）
 
-## 路径二：桌面左侧栏独立对话（`ConversationService`）
-
-协议细节见 [协议与边界](references/protocol-and-limits.md)。可用配套标准库脚本先检查计划，再显式执行：
+先确认本机 `agy --version` 与可用模型：
 
 ```bash
-python3 <skill-dir>/scripts/create_desktop_conversation.py create \
-  --title "独立桌面对话测试" \
-  --model flash \
-  --tag automation \
-  --prompt-file <project>/playground/prompt.txt \
-  --output-dir <project>/playground/ag-runs/run-01
+python3 <skill-dir>/scripts/trigger_agy_task.py models
 ```
 
-- 默认仅打印 JSON 计划（零网络请求）；已获用户授权时加 `--execute` 才会调用 `CreateConversation`。
-- 默认沿用当前环境变量中的 `$ANTIGRAVITY_PROJECT_ID` 绑定项目；若要建无项目归属的对话，显式传 `--no-project`，或用 `--project-id <id>` 指定目标项目。
-- 传入 `--prompt-file` 时创建后会立即进入 `RUN_STATE_RUNNING`；加 `--wait` 可按有限超时轮询 `GetConversation` 直到离开运行态。
-- 每次 `--execute` 必须使用新的 `--output-dir`，脚本以独占方式写入 `result.json` 防止重复建会话。若请求发出后断线未拿到 ID，脚本会记录 `creationState: "unknown"`，先用 `list` 只读排查，不自动重试。
-
-只读查询示例：
+### 1. 创建新对话（先看计划，确认后加 `--execute`）
 
 ```bash
-python3 <skill-dir>/scripts/create_desktop_conversation.py get \
+python3 <skill-dir>/scripts/trigger_agy_task.py create \
+  --cwd <workspace> \
+  --model <model-id-from-agy-models> \
+  --sandbox \
+  --prompt-file <project>/playground/prompt-1.txt \
+  --output-dir <project>/playground/agy-runs/run-01
+```
+
+加 `--execute` 后，脚本会主动剥离所有 `ANTIGRAVITY_*` / `CODEX_*` 桌面环境变量，以纯外部进程方式调用 `agy --print --output-format json`，解析 `conversation_id` 与助手回复，再通过 `agy conversations list` 做独立持久化回读。
+
+### 2. 继续已有对话（按明确 `conversationId`）
+
+```bash
+python3 <skill-dir>/scripts/trigger_agy_task.py resume \
+  --conversation-id <conversation-id> \
+  --cwd <workspace> \
+  --model <model-id-from-agy-models> \
+  --sandbox \
+  --prompt-file <project>/playground/prompt-2.txt \
+  --output-dir <project>/playground/agy-runs/run-02 \
+  --execute
+```
+
+### 3. 只读回读校验
+
+```bash
+python3 <skill-dir>/scripts/trigger_agy_task.py verify \
   --conversation-id <conversation-id>
-
-python3 <skill-dir>/scripts/create_desktop_conversation.py list \
-  --project-id "$ANTIGRAVITY_PROJECT_ID" --page-size 20
 ```
 
-## 路径三：外部进程 CLI / ACP
+### 4. 接入 `ChatEvent` 事件触发生态
 
-外部程序不在 Antigravity 桌面宿主内部时，先核对 `agy --version`、`agy --help`、`agy models`：
+需要由外部事件（文件变化、GitHub/社区更新、Webhook、自定义 Producer）自动触发 Antigravity 时，直接通过 `ChatEvent`（状态归口 `~/.chatarch/chatevent/`）注册 `target.kind = "antigravity"`（可选绑定 `cwd`、`conversation_id`、`timeout_seconds`）。`ChatEvent` 后台守护进程会在事件命中后直接以相同外部协议触发 `agy --print` 并落盘交付回执，无需人工驻守或桌面宿主环境。
 
-```bash
-# 新建并执行一轮（返回 conversation_id）
-agy --print "<prompt>" --output-format json --print-timeout 60s
+## 路径二：仅限 Antigravity 桌面宿主内部
 
-# 按明确 ID 续接（自动化优先传 ID，不盲用 --continue）
-agy --conversation <conversation-id> --print "<follow-up>" \
-  --output-format json --print-timeout 60s
-```
+只有在**已经处于 Antigravity 桌面会话内部**时才使用以下两种方式：
 
-需要长连接协议客户端时使用 `agy acp`（stdio JSON-RPC）；不要将 CLI 会话自动等同于本地桌面 App 左侧栏记录。
+- **父子多轮协作**：直接调用 `invoke_subagent`（完整工具继承用 `TypeName: "self"`，隔离修改用 `Workspace: "share"` / `"branch"`），拿到 `conversationId` 后用 `send_message` 续聊。
+- **在桌面左侧栏创建顶层独立对话**：使用 `scripts/create_desktop_conversation.py create --title "..." --model flash --prompt-file ... --output-dir ...`（加 `--execute` 执行，`--wait` 轮询至 `RUN_STATE_IDLE`；默认继承 `$ANTIGRAVITY_PROJECT_ID`）。外部进程运行该脚本会直接报错提示改用 `trigger_agy_task.py`。
 
-## 验收与交付
-
-1. 通过 `GetConversation` 核对实际返回的 `id`、`metadata.projectId`、`metadata.parentConversationId`（子对话有值、顶层对话为空）、`annotations.title` 与 `state.runState`。
-2. 确认目标对话实际产生了助手回复，而不只看创建请求 HTTP 200。
-3. 交付 `conversationId`、`conversation://<id>` 链接、归属关系、实际运行状态及结果文件路径；避免泄露本机地址和 CSRF token。
-
-真实验证范围与已知边界见 [已验证行为与边界](references/validated-behavior.md)。新增验证优先用离线本地 HTTP 替身测试脚本逻辑，不为 skill 校验反复创建真实模型会话。
+详细协议参数与对比见 [协议与边界](references/protocol-and-limits.md)；已验证范围与证据边界见 [已验证行为与边界](references/validated-behavior.md)。

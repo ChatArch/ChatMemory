@@ -1,4 +1,4 @@
 interface:
-  display_name: "Antigravity Conversation Trigger"
-  short_description: "Create Antigravity subagents, desktop conversations, or CLI runs"
-  default_prompt: "Use $antigravity-conversation-trigger to choose the right Antigravity conversation entry (subagent, desktop ConversationService, or agy CLI), plan safely, and verify the created conversation."
+  display_name: "Antigravity External Conversation Trigger"
+  short_description: "Externally create and resume Antigravity tasks via agy CLI"
+  default_prompt: "Use $antigravity-conversation-trigger to create or resume an external Antigravity conversation via scripts/trigger_agy_task.py (agy CLI), verify persistence, or distinguish in-app desktop helpers."
