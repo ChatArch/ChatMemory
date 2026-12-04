@@ -143,6 +143,10 @@ Image-backed, auditable Excel classification for Indonesia-bound cargo. Captures
 
 [External Codex task creation](Skills/agents/codex-app-server-task-trigger/SKILL.md) through App Server JSON-RPC, with configurable model, reasoning, workspace and permissions, durable thread IDs, independent history verification, and desktop deep links. Includes a bounded standard-library helper and separates task execution from desktop project membership and full desktop tool availability.
 
+### `agents/antigravity-conversation-trigger`
+
+[Antigravity conversation creation and triggering](Skills/agents/antigravity-conversation-trigger/SKILL.md) across three validated paths: in-app subagents (`invoke_subagent` / `send_message`), local desktop `ConversationService` HTTP+JSON for project-bound top-level conversations, and external `agy` CLI / ACP runs. Includes a plan-first standard-library helper that enforces secret hygiene and creation-state checkpoints.
+
 ### `chatarch/chatarch-org-pr-status`
 
 Quick ChatGH-based organization status workflow for finding which ChatArch repositories currently have open pull requests. Includes a reusable script that scans `chatgh repo list` and expands repositories with `open_prs > 0` using `chatgh pr list`.

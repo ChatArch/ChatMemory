@@ -1,0 +1,4 @@
+interface:
+  display_name: "Antigravity Conversation Trigger"
+  short_description: "Create Antigravity subagents, desktop conversations, or CLI runs"
+  default_prompt: "Use $antigravity-conversation-trigger to choose the right Antigravity conversation entry (subagent, desktop ConversationService, or agy CLI), plan safely, and verify the created conversation."
