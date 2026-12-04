@@ -10,6 +10,7 @@ ChatArch-series organization, package, review, operations, collaboration, and pr
 
 ## Direct skills
 
+- `chatevent/` — query, emit, and subscribe to normalized events and multi-runtime triggers via ChatEvent.
 - `hermes-feature-regression/` — ChatArch internal Hermes feature inventory and mandatory per-merge/version regression guarantee.
 - `chatarch-lark-cli-permission-authorization/` — ChatArch-specific Lark CLI permission and authorization flow.
 - `chatboard-card-writing/` — ChatBoard card content and interaction design.
