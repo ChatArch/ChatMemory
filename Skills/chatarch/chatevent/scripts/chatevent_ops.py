@@ -75,6 +75,23 @@ def resolve_api_connection(explicit_url: str | None = None) -> tuple[str | None,
     return (base_url.rstrip("/") if base_url else None), token
 
 
+def _display_api_url(base_url: str | None) -> str | None:
+    """Show an API origin without userinfo, query credentials, or fragments."""
+    if not base_url:
+        return None
+    try:
+        parts = urllib.parse.urlsplit(base_url)
+        if parts.scheme not in {"http", "https"} or not parts.hostname:
+            return "<invalid-url>"
+        host = parts.hostname
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"
+        port = f":{parts.port}" if parts.port else ""
+        return urllib.parse.urlunsplit((parts.scheme, host + port, parts.path, "", ""))
+    except ValueError:
+        return "<invalid-url>"
+
+
 def _api_get(base_url: str, path: str, params: dict[str, Any] | None, token: str | None, timeout: float = 15.0) -> Any:
     qs = urllib.parse.urlencode({k: v for k, v in (params or {}).items() if v is not None})
     url = f"{base_url}{path}" + (f"?{qs}" if qs else "")
@@ -87,8 +104,14 @@ def _api_get(base_url: str, path: str, params: dict[str, Any] | None, token: str
 
 
 def _compact_event_item(item: dict[str, Any]) -> dict[str, Any]:
-    ev = item.get("event") if isinstance(item.get("event"), dict) else item
+    raw_event = item.get("event")
+    ev: dict[str, Any] = raw_event if isinstance(raw_event, dict) else item
     payload = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+    actor = ev.get("actor")
+    if isinstance(actor, dict):
+        actor_value = actor.get("display") or actor.get("id")
+    else:
+        actor_value = actor
     summary = (
         payload.get("summary")
         or payload.get("title")
@@ -105,7 +128,7 @@ def _compact_event_item(item: dict[str, Any]) -> dict[str, Any]:
         "source": ev.get("source"),
         "kind": ev.get("kind"),
         "occurred_at": ev.get("occurred_at"),
-        "actor": (ev.get("actor") or {}).get("display") or (ev.get("actor") or {}).get("id"),
+        "actor": actor_value,
         "target": (ev.get("target") or {}).get("id") if isinstance(ev.get("target"), dict) else ev.get("target"),
         "url": ev.get("url"),
         "summary": summary,
@@ -128,6 +151,11 @@ def _query_local_sqlite(
     conn = sqlite3.connect(db_path, timeout=10)
     conn.row_factory = sqlite3.Row
     try:
+        tables = {row[0] for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()}
+        if not {"event_offsets", "events"}.issubset(tables):
+            return []
         clauses = ["o.sequence > ?"]
         params: list[Any] = [max(0, int(since_seq))]
         if source:
@@ -203,7 +231,7 @@ def cmd_status(args: argparse.Namespace) -> None:
         "local_triggers": 0,
         "local_producers": 0,
         "hermes_wake_secret_configured": wake_secret.is_file(),
-        "remote_api_url": base_url,
+        "remote_api_url": _display_api_url(base_url),
         "remote_token_configured": bool(token),
     }
     if db_path.is_file():
@@ -243,7 +271,7 @@ def cmd_recent(args: argparse.Namespace) -> None:
             token,
         )
         items = [_compact_event_item(it) for it in (page.get("items") or [])]
-        print(json.dumps({"mode": "api", "base_url": base_url, "count": len(items), "items": items}, ensure_ascii=False, indent=2))
+        print(json.dumps({"mode": "api", "base_url": _display_api_url(base_url), "count": len(items), "items": items}, ensure_ascii=False, indent=2))
         return
 
     db_path = Path(args.db).expanduser() if args.db else default_db_path()
