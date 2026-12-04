@@ -145,7 +145,7 @@ Image-backed, auditable Excel classification for Indonesia-bound cargo. Captures
 
 ### `agents/antigravity-conversation-trigger`
 
-[External Antigravity conversation trigger and lifecycle management](Skills/agents/antigravity-conversation-trigger/SKILL.md) via `scripts/trigger_agy_task.py` (`create`, `resume`, `list`, `read`, `verify`, `compact`, `clean`, `models` on `agy` CLI) and `agy acp`, designed for external callers such as Codex, `ChatEvent`, and cron with zero desktop host env dependencies. Clearly separates host-only in-app subagents (`invoke_subagent` / `send_message`) and local desktop `ConversationService` (`create`, `get`, `list`, `read`, `update`/`archive`, `delete`).
+[External Antigravity conversation trigger and lifecycle management](Skills/agents/antigravity-conversation-trigger/SKILL.md) across two external paths—an official Antigravity Desktop Sidecar (`sidecar_wake_server.py` + `wake_desktop_sidecar.py` using `agentapi` and ChatEvent-compatible HMAC-SHA256 loopback auth so Hermes, Codex, and `ChatEvent` can create and continue Desktop sidebar conversations) and `scripts/trigger_agy_task.py` (`agy` CLI `create`, `resume`, `list`, `read`, `compact`, `clean`)—plus host-only desktop `ConversationService` (`archive`, annotations, `delete`).
 
 ### `chatarch/chatarch-org-pr-status`
 
