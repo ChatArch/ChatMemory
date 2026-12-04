@@ -93,14 +93,46 @@ When subscribing to existing `ChatEvent` events (without a custom Producer scrip
 
 Supported operators: `eq`, `neq`, `in`, `contains`, `prefix`, `exists`.
 
-## 3. Pluggable Wake Targets (`target_kind` & `target_config`)
+## 3. Pluggable Cross-Framework Wake Targets (`target_kind` & `target_config`)
 
-- **`hermes` (default)**:
+- **`hermes` (default inside Hermes)**:
   - Automatically inherits `platform`, `chat_id`, `chat_type`, and `thread_id` from the active session (so `/t` threads stay in `/t`, and main chat stays in main chat).
   - Authenticated via `0600` `~/.chatarch/tokens/ChatEvent/hermes-wake.secret` (`HMAC-SHA256` + `±300s` timestamp + nonce replay cache).
+  - Explicit CLI config: `{"platform": "feishu", "chat_id": "oc_...", "thread_id": "omt_..."}`
 - **`codex`**:
   - `target_config`: `{"cwd": "<workspace>", "sandbox": "workspace-write", "model": "...", "thread_id": "<optional-resume-id>"}`
 - **`antigravity`**:
   - `target_config`: `{"cwd": "<workspace>", "conversation_id": "<optional-id>", "timeout_seconds": 120}`
-- **`webhook`**:
+- **`claude`** (Claude Code headless turn):
+  - `target_config`: `{"cwd": "<workspace>", "permission_mode": "acceptEdits", "resume_id": "<optional-session-id>", "session_id": "<optional-new-uuid>", "model": "..."}`
+- **`gemini`** (Gemini CLI headless turn):
+  - `target_config`: `{"cwd": "<workspace>", "approval_mode": "plan", "resume_id": "<optional-session-id>", "model": "..."}`
+- **`webhook`** (LangGraph, OpenAI-compatible agent service, or custom bot):
   - `target_config`: `{"url": "https://...", "secret_ref": "<optional-secret-name>"}`
+- **`command`** (sanitized local bridge receiving JSON on `stdin`):
+  - `target_config`: `{"argv": ["/path/to/handler", "--flag"], "cwd": "<optional-dir>"}`
+
+## 4. Universal CLI Registration & Lifecycle (`chatevent trigger`)
+
+Any agent runtime (outside or inside Hermes) can manage triggers directly via `chatevent`:
+
+```bash
+# Register a script-backed watch (starts in pending_approval)
+chatevent trigger register my-watch \
+  --name "Monitor upstream release" \
+  --producer-mode poll \
+  --script-file ./producer.py \
+  --script-summary "Check latest tag every 10 minutes" \
+  --interval 600 \
+  --target-kind claude \
+  --target-json '{"cwd":"/path/to/workspace","permission_mode":"plan"}' \
+  --instructions "Analyze release breaking changes and write a note."
+
+# Dry-run once without mutating cursors or firing targets, then approve SHA256
+chatevent trigger test my-watch
+chatevent trigger approve my-watch
+
+# Inspect status and durable delivery receipts
+chatevent trigger list
+chatevent trigger deliveries my-watch
+```

@@ -1,7 +1,7 @@
 ---
 name: chatevent
 description: "Query, emit, and subscribe to events via ChatEvent."
-version: 1.0.0
+version: 1.1.0
 author: RexWzh + Hermes Agent
 license: MIT
 platforms: [linux, macos]
@@ -9,41 +9,42 @@ metadata:
   hermes:
     category: chatarch
     tags: [chatevent, events, watch, triggers, webhooks, monitoring, automation]
-    related_skills: [github, hermes-agent, codex, claude-code]
+    related_skills: [github, hermes-agent, codex, claude-code, gemini]
 ---
 
 # ChatEvent Skill
 
-`ChatEvent` is the unified event ledger, stream bus, and proactive trigger hub under `~/.chatarch/chatevent/`. It lets Hermes pull normalized events on demand (from local SQLite or a remote `ChatEvent` server), emit structured events, and register zero-idle-token event watches that wake Hermes (preserving `/t` threads), Codex, Antigravity, or webhooks when real changes occur. It does not replace `cron` for purely time-scheduled summaries.
+`ChatEvent` (`~/.chatarch/chatevent/`) is the universal, framework-neutral event ledger, stream bus, and proactive conversation trigger hub. Any agent framework (Hermes, Codex, Antigravity, Claude Code, Gemini CLI, or custom webhook services) can pull normalized events on demand, emit structured events, stream lossless sequence cursors, and register zero-idle-token event watches that wake the target conversation or workspace when real changes occur. It does not replace `cron` for purely time-scheduled summaries.
 
 ## When to Use
 
-- Fetching recent or incremental events from GitHub, Zulip, Discourse, webhooks, or custom producers ("看一下最近有哪些新事件 / 查一下某仓库或社区的最新动态").
-- Proactively monitoring a repository, branch, PR, local file, web endpoint, or event stream and acting when it changes ("帮我盯一下… / 有更新就做…").
-- Emitting normalized custom events into `ChatEvent` so downstream agents or views can consume them.
-- Routing event-driven triggers to the current Hermes chat or `/t` thread, or to local Codex / Antigravity runtimes.
+- Fetching recent or incremental events from GitHub, Zulip, Discourse, X, Voice, webhooks, or custom producers ("看一下最近有哪些新事件 / 查一下某仓库或社区的最新动态").
+- Proactively monitoring a repository, branch, PR, local file, web endpoint, or event stream and triggering an agent turn when it changes ("帮我盯一下… / 有更新就做…").
+- Emitting normalized custom events (`chatevent emit`) into `ChatEvent` so downstream views or multi-framework triggers can consume them.
+- Routing event-driven triggers to a Hermes chat or `/t` thread, or to local Codex, Antigravity, Claude Code, Gemini CLI, Webhook, or Command runtimes.
 
 ## Prerequisites
 
 - Local state root: `$CHATARCH_HOME/chatevent/` (defaults to `~/.chatarch/chatevent/`, database `events.db`).
 - Optional remote API: set `CHATEVENT_API_URL` and `CHATEVENT_ADMIN_TOKEN` (or `CHATEVENT_ADMIN_TOKEN_FILE` / ChatEnv `ChatEvent` profile under `~/.chatarch/envs/ChatEvent/`). Never print or hardcode tokens.
-- CLI binary: `~/.chatarch/community/venv/bin/chatevent` (or `~/.chatarch/chatevent/venv/bin/chatevent`), plus the zero-dependency helper `scripts/chatevent_ops.py` bundled with this skill.
-- Watch plugin: `watch_manage` tool and `/watch` read-only list command enabled in Hermes Gateway (`127.0.0.1:18791` HMAC wake receiver).
+- CLI binary: `chatevent` (`~/.chatarch/community/venv/bin/chatevent` or `~/.chatarch/venv/bin/chatevent`), plus the zero-dependency helper `scripts/chatevent_ops.py` bundled inside this skill directory.
+- Optional Hermes thin client: `watch_manage` tool and `/watch` read-only list command enabled in Hermes Gateway (`127.0.0.1:18791` HMAC-SHA256 wake receiver).
 
 ## How to Run
 
-Use `terminal` with the bundled pure-stdlib helper `~/.hermes/skills/chatarch/chatevent/scripts/chatevent_ops.py` for fast event reads, incremental cursor polling, and status checks, and use `watch_manage` for creating or managing proactive watches.
+Run the bundled pure-stdlib helper `scripts/chatevent_ops.py` (located next to this `SKILL.md`, e.g. `~/.hermes/skills/chatarch/chatevent/scripts/chatevent_ops.py` or `ChatMemory/Skills/chatarch/chatevent/scripts/chatevent_ops.py`) for fast event reads, incremental cursor polling, and status checks:
 
 ```bash
-python3 ~/.hermes/skills/chatarch/chatevent/scripts/chatevent_ops.py status
-python3 ~/.hermes/skills/chatarch/chatevent/scripts/chatevent_ops.py recent --limit 20 --source github
-python3 ~/.hermes/skills/chatarch/chatevent/scripts/chatevent_ops.py poll-cursor --cursor-key daily-gh --source github
+SKILL_SCRIPT=~/.hermes/skills/chatarch/chatevent/scripts/chatevent_ops.py
+python3 "$SKILL_SCRIPT" status
+python3 "$SKILL_SCRIPT" recent --limit 20 --source github
+python3 "$SKILL_SCRIPT" poll-cursor --cursor-key daily-gh --source github
 ```
 
 Pass `--api` (or `--base-url <url>`) to read from a remote `ChatEvent` Observatory instead of local SQLite:
 
 ```bash
-python3 ~/.hermes/skills/chatarch/chatevent/scripts/chatevent_ops.py recent --api --limit 20 --source zulip
+python3 "$SKILL_SCRIPT" recent --api --limit 20 --source zulip
 ```
 
 ## Quick Reference
@@ -53,9 +54,11 @@ python3 ~/.hermes/skills/chatarch/chatevent/scripts/chatevent_ops.py recent --ap
 | Read latest events (local or remote API) | `python3 .../scripts/chatevent_ops.py recent [--api] [--source S] [--kind K]` |
 | Read only unseen events since last check | `python3 .../scripts/chatevent_ops.py poll-cursor --cursor-key <name> [--api]` |
 | List saved views or active triggers | `python3 .../scripts/chatevent_ops.py views [--api]` / `triggers` |
-| Emit one event or NDJSON stream | `~/.chatarch/community/venv/bin/chatevent emit --source S --kind K --summary "..."` |
-| Create/manage proactive event watch | `watch_manage(action="create|list|get|test|pause|resume|remove|deliveries", ...)` |
-| User read-only watch list in chat | `/watch` (or `/watch list`, symmetric with `/cron`) |
+| Emit one event or NDJSON stream | `chatevent emit --source S --kind K --summary "..."` (or `--stdin`) |
+| Stream incremental NDJSON events | `chatevent watch --source S --cursor-file ~/.chatarch/chatevent/s.cursor` |
+| Register cross-framework trigger via CLI | `chatevent trigger register <id> --target-kind hermes\|codex\|antigravity\|claude\|gemini\|webhook\|command --target-json '{...}'` |
+| Create/manage watch inside Hermes | `watch_manage(action="create\|list\|get\|test\|pause\|resume\|remove\|deliveries", ...)` |
+| User read-only watch list in Hermes chat | `/watch` (or `/watch list`, symmetric with `/cron`) |
 
 Full Producer I/O rules, composable JSON filter syntax, and cross-runtime `target_kind` schemas live in `references/producer-and-trigger-protocol.md` (inspect with `read_file` before writing a custom Producer script).
 
@@ -70,13 +73,13 @@ Full Producer I/O rules, composable JSON filter syntax, and cross-runtime `targe
 ### 2. Setting Up a Proactive Event Watch ("主动事件监听")
 
 1. **Align naturally first**: Never ask the user to run `/watch` subcommands, name `watch_manage`, or request a confirmation card. If trigger criteria or post-hit actions are ambiguous, clarify in 2–3 brief questions first; if clear, proceed directly.
-2. **Inherit conversation origin like `cron`**:
-   - Invoked inside a Feishu `/t` thread: `watch_manage` automatically binds `thread_id` to that `/t` thread so every future event wake continues inside the same thread.
-   - Invoked in main chat: binds to main chat unless you and the user choose to open a `/t` thread.
+2. **Select target framework & conversation routing**:
+   - **Inside Hermes**: `watch_manage` defaults to `target_kind="hermes"` and inherits `origin` like `cron` — watches created inside a Feishu `/t` thread bind `thread_id` to that exact `/t` thread; watches created in main chat bind to main chat.
+   - **Outside Hermes (or cross-agent dispatch)**: Use `chatevent trigger register <id> --target-kind <hermes|codex|antigravity|claude|gemini|webhook|command> --target-json '{...}'` (or pass `target_kind` + `target_config` to `watch_manage`).
 3. **Choose existing stream vs managed Producer**:
-   - If `ChatEvent` already captures the source, call `watch_manage(action="create", name=..., source=..., kind=..., filter=..., instructions=...)` without `script_content` (activates immediately).
-   - If active polling or streaming is needed, read `references/producer-and-trigger-protocol.md` with `read_file`, write a compliant Python/Bash Producer (`CHATEVENT_PRODUCER_STATE_FILE` atomic baseline, `[SILENT]` when unchanged, 1 JSON line per real change, zero hardcoded secrets), and call `watch_manage(action="create", producer_mode="poll", script_content=..., script_summary=..., instructions=...)`.
-4. **Summarize + automatic Feishu Review Card**: Script-backed watches stay in `pending_approval` and automatically post a Feishu Review Card (`✅ 确认启用` / `🧪 试运行一次` / `❌ 取消删除`). Reply with a concise plain-language summary of what is monitored and what happens on trigger, then wait for the user's card approval (or re-call `create` with the same `watch_id` if the user asks for adjustments).
+   - If `ChatEvent` already captures the source, subscribe with `source` / `kind` / `view_id` / `filter` without `script_content` (activates immediately).
+   - If active polling or streaming is needed, read `references/producer-and-trigger-protocol.md`, write a compliant Python/Bash Producer (`CHATEVENT_PRODUCER_STATE_FILE` atomic baseline, `[SILENT]` when unchanged, 1 JSON line per real change, zero hardcoded secrets), and register it as `poll` or `stream`.
+4. **Human SHA256 Review & Activation**: Script-backed watches stay in `pending_approval` until approved. In Hermes on Feishu, `watch_manage` automatically posts a Review Card (`✅ 确认启用` / `🧪 试运行一次` / `❌ 取消删除`); in CLI workflows, run `chatevent trigger test <id>` followed by `chatevent trigger approve <id>` after user confirmation.
 
 ## Pitfalls
 

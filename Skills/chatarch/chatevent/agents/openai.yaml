@@ -1,4 +1,0 @@
-interface:
-  display_name: "ChatEvent Stream & Trigger Hub"
-  short_description: "Query, emit, and subscribe to events and watches via ChatEvent"
-  default_prompt: "Use $chatevent to query recent or incremental events from ChatEvent, emit normalized events, or register zero-idle-cost event watches and multi-runtime triggers."
