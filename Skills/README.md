@@ -9,6 +9,7 @@ Skills/
   agents/    # agent / worker / orchestration 相关共享 skills
   chatarch/  # ChatArch 组织、仓库、package、review、发布和协作流程
   common/    # 跨项目通用的共享 skills
+  video/     # 做视频：选型、讲课式解说、配音质检、算法讲解片
   local/     # 本仓库中的本地模板/示例；默认不作为共享链接组使用
 ```
 
@@ -17,6 +18,7 @@ Skills/
 - `agents`
 - `chatarch`
 - `common`
+- `video`
 
 `local` 用于本地模板、机器特定 workflow 或 copy-and-adapt 示例，不应默认当成跨机器共享 skill group。每台机器应维护自己 workspace 下的 `skills/local/` copy；不要把当前机器的本地分支名、路径、凭据策略写回共享组，也不要为了同步本机工作去 checkout、merge、reset 其他机器人/机器的长期分支。
 
