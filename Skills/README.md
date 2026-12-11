@@ -18,7 +18,8 @@ Skills/
 - `agents`
 - `chatarch`
 - `common`
-- `video`
+
+`video` 是可按需启用的共享组，不在当前 workspace setup 的默认链接清单内。需要它时，由 workspace 显式选择并链接；新增目录不代表安装器已经自动启用。默认组变更须同时对齐根 README 和安装器实现。
 
 `local` 用于本地模板、机器特定 workflow 或 copy-and-adapt 示例，不应默认当成跨机器共享 skill group。每台机器应维护自己 workspace 下的 `skills/local/` copy；不要把当前机器的本地分支名、路径、凭据策略写回共享组，也不要为了同步本机工作去 checkout、merge、reset 其他机器人/机器的长期分支。
 
