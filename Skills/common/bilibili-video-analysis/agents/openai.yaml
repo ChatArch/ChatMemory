@@ -1,0 +1,4 @@
+interface:
+  display_name: "B 站视频拉取与深度分析"
+  short_description: "用 yt-dlp 直接拉取 B 站视频、元数据与弹幕，提取音画内容并做一手事实核验与归档"
+  default_prompt: "用 $bilibili-video-analysis 直接拉取这个 B 站视频，整理完整内容并核验关键结论。"
