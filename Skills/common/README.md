@@ -25,6 +25,7 @@
 ### Research / exploration
 
 - `technical-exploration-workflow/` — 技术、产品、仓库与生态调研的静态优先流程：广泛发现、候选认知卡片、证据台账、矩阵过滤、shortlist 和独立 runtime gate。
+- [`bilibili-video-analysis/`](bilibili-video-analysis/SKILL.md) — B 站（Bilibili）视频直接拉取与深度分析流程：优先用 `yt-dlp`/`uvx` 获取视频、元数据与弹幕，结合多模态读取或音帧拆解提取完整口播与画面，并进行一手来源核验与规范归档。
 
 ### CLI / tool interface
 
