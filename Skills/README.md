@@ -9,7 +9,7 @@ Skills/
   agents/    # agent / worker / orchestration 相关共享 skills
   chatarch/  # ChatArch 组织、仓库、package、review、发布和协作流程
   common/    # 跨项目通用的共享 skills
-  video/     # 做视频：选型、故事与首帧预演、讲课式解说、配音质检、算法讲解片
+  video/     # 做视频：选型、讲课式解说、配音质检、算法讲解片
   local/     # 本仓库中的本地模板/示例；默认不作为共享链接组使用
 ```
 
