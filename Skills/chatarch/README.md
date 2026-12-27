@@ -10,7 +10,7 @@ ChatArch-series organization, package, review, operations, collaboration, and pr
 
 ## Direct skills
 
-- [`chatcodex-conversations/`](chatcodex-conversations/SKILL.md) — continue chats across devices, troubleshoot T3 Connect phone pairing and host accounts, or use ChatCodex for backup and recovery.
+- [`chatcodex-conversations/`](chatcodex-conversations/SKILL.md) — isolate T3 Code from desktop Codex, recover blocked conversations, troubleshoot T3 Connect or use ChatCodex for backup and recovery.
 - `chatevent/` — query, emit, and subscribe to normalized events and multi-runtime triggers via ChatEvent.
 - `hermes-feature-regression/` — ChatArch internal Hermes feature inventory and mandatory per-merge/version regression guarantee.
 - `chatarch-lark-cli-permission-authorization/` — ChatArch-specific Lark CLI permission and authorization flow.

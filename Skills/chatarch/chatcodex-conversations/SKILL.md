@@ -1,11 +1,17 @@
 ---
 name: chatcodex-conversations
-description: 跨设备接续 ChatGPT、Codex 或 T3 Code 会话，配置和排查 T3 Connect 手机配对、多机换号与远程接续，导入项目历史，或用 ChatCodex 导出、汇总去重和恢复 Codex 会话。不用于发起新任务。
+description: 配置 T3 Code 的 Codex 会话隔离和多账号，排查 ChatGPT 桌面端占用写入权、接回无法续聊的旧对话。跨设备接续 ChatGPT、Codex 或 T3 Code 会话，排查 T3 Connect 配对和换号，导入项目历史，或用 ChatCodex 导出、去重和恢复会话。不用于发起新任务。
 ---
 
 # 跨设备同步与备份对话
 
 先确认对话来自哪个应用。只问能否同步时解释能力即可，不扫描私人历史。日常换设备接着聊，优先使用官方功能，无需先导出。
+
+## 配置 T3 Code 或接回被占用的对话
+
+按本技能配置时，让 T3 Code 与 ChatGPT 桌面端的 Codex 分开保存本地会话。给所有 T3 Codex 入口显式指定同一个 **T3 专用** `homePath`，包括默认、备用和新增账号。`shadowHomePath` 只分开登录，仍会共用会话和写入锁。保留 T3 Connect 手机接续。
+
+安装、加账号、升级后复查、遇到「在另一个客户端打开」或对话只在一边新增时，读 [T3 会话隔离与原窗口接续](references/t3-isolation.md)。先核对最后完成的回复，避免重复执行。不要用换账号、新开对话、隐藏列表或清空上下文替代隔离。
 
 ## 换设备接着聊
 
