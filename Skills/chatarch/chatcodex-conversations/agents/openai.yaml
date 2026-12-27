@@ -1,4 +1,4 @@
 interface:
-  display_name: "Codex 对话同步与备份"
-  short_description: "跨设备接续 ChatGPT、Codex 和 T3 Code 对话，汇总并检查已有备份"
-  default_prompt: "用 $chatcodex-conversations 帮我在多台设备上接着聊，先判断能否使用官方同步。"
+  display_name: "Codex 对话隔离、接续与备份"
+  short_description: "隔离 T3 Code 和桌面 Codex 的会话，接回被占用的对话，排查手机配对和历史备份"
+  default_prompt: "用 $chatcodex-conversations 检查 T3 Code 与桌面 Codex 的会话是否隔离，帮我在原窗口继续聊。"

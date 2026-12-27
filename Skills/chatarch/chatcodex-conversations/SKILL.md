@@ -1,16 +1,22 @@
 ---
 name: chatcodex-conversations
-description: 跨设备同步已有的 ChatGPT、Codex 或 T3 Code 对话，换机接着聊，导入项目历史，或用 ChatCodex 导出、汇总去重和恢复多台电脑的 Codex 会话。用于对话同步和维护，不用于发起新任务。
+description: 配置 T3 Code 的 Codex 会话隔离和多账号，排查 ChatGPT 桌面端占用写入权、接回无法续聊的旧对话。跨设备接续 ChatGPT、Codex 或 T3 Code 会话，排查 T3 Connect 配对和换号，导入项目历史，或用 ChatCodex 导出、去重和恢复会话。不用于发起新任务。
 ---
 
 # 跨设备同步与备份对话
 
 先确认对话来自哪个应用。只问能否同步时解释能力即可，不扫描私人历史。日常换设备接着聊，优先使用官方功能，无需先导出。
 
+## 配置 T3 Code 或接回被占用的对话
+
+按本技能配置时，让 T3 Code 与 ChatGPT 桌面端的 Codex 分开保存本地会话。给所有 T3 Codex 入口显式指定同一个 **T3 专用** `homePath`，包括默认、备用和新增账号。`shadowHomePath` 只分开登录，仍会共用会话和写入锁。保留 T3 Connect 手机接续。
+
+安装、加账号、升级后复查、遇到「在另一个客户端打开」或对话只在一边新增时，读 [T3 会话隔离与原窗口接续](references/t3-isolation.md)。先核对最后完成的回复，避免重复执行。不要用换账号、新开对话、隐藏列表或清空上下文替代隔离。
+
 ## 换设备接着聊
 
 - **普通 ChatGPT 聊天**。用同一账号进入同一工作区，[历史会自动同步](https://help.openai.com/en/articles/8980299-how-can-i-view-my-conversation-history-in-the-ios-app)。[桌面 Codex 另有自己的历史](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)。
-- **多台电脑上的 T3 Code**。各主机在「设置 → 共享与访问」启用 [T3 Connect](https://t3.codes/docs/remote-access)，客户端用同一 T3 账号登录，在「设置 → 环境」选主机。主机须保持在线且服务运行。可用 `t3 connect status --json` 核对连接，只报告可达性。切换主机保留各自的历史。
+- **手机或另一台电脑接续 T3 Code**。原主机保持唤醒和 T3 运行，在「设置 → 共享与访问」开启 T3 Connect。客户端用同一 T3 账号登录，在「设置 → 环境」选择原主机。各主机保留各自的历史。配置、配对、换号后仍看不到主机，或要验证远程会话的 Computer Use 时，读 [T3 Connect 配对与排查](references/t3-connect.md)。先分清桌面登录和主机绑定。
 - **把已有 Codex 对话带进 T3 Code**。在「设置」选对来源环境，打开「项目 → 导入项目及其会话」，确认范围后再导入。只导入最近 30 天活跃的会话，每条最多 200 条可见消息，省略工具活动和附件。已导过的会话会跳过，后续两端的更新不会因此保持一致。[官方导入规则](https://t3.codes/docs/welcome-page#projects-and-conversation-import)
 - **继续使用原生 Codex**。用 [Remote](https://learn.chatgpt.com/docs/remote-connections) 连接原主机，直接接着聊。
 - **把一条会话连同代码移到另一台主机**。先核对目标和未提交的改动。Codex 用 [Handoff](https://learn.chatgpt.com/docs/remote-connections#hand-off-a-chat-between-hosts)，两端需保存同一 Git 项目和子目录，交接会中断当前回复。T3 Code 用会话菜单「在另一台机器上继续」，要求会话空闲，迁移后源副本只读。
