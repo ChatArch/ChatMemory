@@ -1,16 +1,25 @@
 ---
 name: local-public-service-entry-pattern
-description: Shared workflow for exposing a machine-local service through local nginx plus an automatic public entry, without per-service DNS or certificate drift.
-version: 0.1.2
+description: Check direct LAN connectivity and configure requested local and public web entry points.
+metadata:
+  version: "0.1.3"
 ---
 
 # Local/Public Service Entry Pattern
 
-Use this skill when a service is already running on a machine and needs to be exposed through a domain name and public HTTPS access.
+Use this skill when checking private-network service connectivity or exposing a running web service through domain names and HTTPS.
 
 This is the shareable service-exposure pattern. Keep concrete hostnames, IPs, deployment and account policy in the workspace's privately versioned knowledge or local configuration; keep actual keys/tokens/passwords in their existing secret owner, never in a Skill or Git knowledge file. Resolve the current preferred service host and ingress from that private policy before opening a historical catalog. A former catalog location does not select the current application host.
 
-## Skill Boundary
+## Direct service-to-service traffic
+
+For a service intended for other machines on a private network, read the workspace deployment policy first. Use the destination's routable internal address and the designated business port. Where that policy calls for unrestricted LAN source addresses, bind the shared listener on all IPv4 interfaces and permit that port without a per-client address list. Preserve application authentication. Do not publish an external route as a side effect of enabling LAN connectivity.
+
+Check application listeners, host firewall, reverse proxy, consumer configuration and startup or shutdown hooks. Health checks and authenticated requests must work across hosts without SSH port forwarding or jump hosts. Check from an actual peer with outbound proxies disabled, verify an authenticated operation, and verify that requests without credentials cannot perform protected operations. Keep backend credentials server-side. Distinguish a managed destination from an address supplied by a web client.
+
+For a direct LAN-only task, stop after validating the internal service. Use the web entry procedure below only for sites meant to have those entries.
+
+## Web entry scope
 
 This skill starts after the application service is running. It covers only the exposure step:
 
