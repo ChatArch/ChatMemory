@@ -25,6 +25,14 @@ Use this reference when a reusable Python package provides login, account APIs a
 - Bootstrap the first privileged account through a trusted explicit setup path with an environment-variable name or secure input, not a password in argv or a production default.
 - Make a menu an optional reusable fragment with scoped CSS and native keyboard/touch semantics. Do not emit a fake settings control when headless mode provides no page links, or leave duplicate old/new navigation in default pages.
 
+## Local development and Todo feedback
+
+- A passwordless development path is valid only when it is explicitly selected and bound to loopback. Reject non-loopback host or public URL configuration before starting the app. Keep development data isolated from a real profile.
+- The development path still runs CSRF checks, session handling, write guards, ownership checks, and resource-level authorization. A local convenience bypass must not remove those controls from the normal Local/Public or production path.
+- A feedback entry is an optional site feature. Require the current user session, CSRF validation, object ownership checks, bounded input and upload validation, and an idempotency key. Keep the source site, actor, timestamp, and request identity in the Todo record or its audit trail.
+- Write feedback to Todo as a proposal or candidate that requires the ordinary review and explicit authorization path. Do not place feedback text or an attachment directly into an executor prompt, dispatch queue, shell command, or accepted task state.
+- Acceptance should cover the loopback development path, rejection of non-loopback or public binds, anonymous denial on normal entries, cross-user and CSRF denial, feedback button visibility, Todo readback, duplicate submission idempotency, and proof that feedback alone cannot start execution.
+
 ## Acceptance from a published artifact
 
 - Run a complete new-host example against a wheel outside the checkout, then against a fresh exact-name public install. Read module/distribution provenance, pip check and actual CLI trees; compare measured package bytes when carrying forward identical-artifact review evidence.
